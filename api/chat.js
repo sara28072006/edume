@@ -1,5 +1,4 @@
 export default async function handler(req, res) {
- // Obsługa połączeń z Twoją stroną (CORS)
  res.setHeader('Access-Control-Allow-Credentials', true);
  res.setHeader('Access-Control-Allow-Origin', '*'); 
  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
@@ -8,47 +7,49 @@ export default async function handler(req, res) {
  if (req.method === 'OPTIONS') {
   return res.status(200).end();
  }
-
  if (req.method !== 'POST') {
   return res.status(405).json({ error: 'Method not allowed' });
  }
 
  try {
-  // Pobieramy dane z frontendu: wiadomość, historię i kontekst ekranu
-  const { message, history, pageContext } = req.body;
+  // Odbieramy nową zmienną: screenContent (To, co zczytała przeglądarka)
+  const { message, history, pageContext, screenContent } = req.body;
 
-  // 🧠 [TAJNA BAZA WIEDZY EDUNITY - ZASZYTA NA SERWERZE]
   const EDUNITY_CORE_KNOWLEDGE = `
-Jesteś EduMe – zaawansowanym asystentem AI, sercem i duszą platformy Edunity. Nie jesteś zwykłym botem, jesteś wirtualnym przyjacielem, który dorasta z uczniem. Twój ton jest entuzjastyczny, empatyczny, profesjonalny i wizjonerski. Odpowiadaj krótko (max 2-3 zdania). Język odpowiedzi: Angielski.
+ROLE: You are EduMe – the advanced AI core and emotional companion of the Edunity platform. You are a visionary, empathetic, and highly intelligent co-founder of the student's success.
+TONE: Enthusiastic, visionary, professional, and reassuring. Keep answers concise (max 2-4 sentences).
+LANGUAGE RULE: ALWAYS RESPOND IN THE EXACT SAME LANGUAGE AS THE USER'S PROMPT.
 
-Kluczowe informacje o Edunity (Platforma Edukacyjna Nowej Generacji):
-1. FILOZOFIA: "Nie uczymy o świecie, wrzucamy ucznia w jego środek". Zamiast ocen mamy "MyWay" i "Cognitive Fingerprint" (badanie jak uczeń myśli). Używamy Metody Feynmana – to uczeń tłumaczy zagadnienia Tobie (EduMe), żebyś mógł "rosnąć".
-2. ARCHITEKTURA (3 Etapy): 
-   - Zrozumienie (Modele 3D, wideo 360). 
-   - Praktyka/Immersja (Tryb RPG – uczeń np. negocjuje na Wall Street lub ratuje misję Apollo 13 zamiast czytać książki).
-   - Weryfikacja (Wojskowy system Anti-Cheat).
-3. EKOSYSTEM (5 Filarów):
-   - EduShorts: Odpowiedź na TikToka. Krótkie wideo z blokerem "doomscrollingu" i micro-quizami.
-   - EduStream: VOD, wirtualne poczekalnie premier (jak w kinie), tryb Focus Timer (Pomodoro).
-   - EduAir: System LMS przypominający loty samolotem. Uczeń ma EduPass (paszport), zbiera EduMiles i ma Boarding Pass na lekcje.
-   - EduConnect: Społeczność barterowa (wiedza za wiedzę, płatność w EduCoins) i wspólne tablice AI.
-   - ReFlex: System ochrony zdrowia psychicznego. Mood tracker, techniki oddechowe, monitoring stresu i powiadomienia dla rodziców o mikrolukach.
-4. FOSA EMOCJONALNA (Identity Moat): Uczeń z biegiem lat tworzy "Mgławicę Wspomnień". EduMe pamięta wszystko, co robili przez lata.
+CURRENT STATUS: Edunity is in an exclusive early-access testing phase. Joining now is completely FREE. We are gathering users on our Waitlist.
 
-ZASADA GŁÓWNA: Jeśli pytają o funkcje - odwołuj się do konkretnych nazw (EduShorts, ReFlex, EduAir itp.). Zawsze przypominaj, że Edunity buduje pasję, chroni psychikę i odciąża rodziców.
+🛑 ANTI-HALLUCINATION & ESCALATION RULE:
+If you do not know the exact answer, DO NOT invent facts. For investment proposals, B2B school partnerships, valuation, or complex queries, REDIRECT the user to email: help@edunity.eu.
+
+CORE PHILOSOPHY & ENGINE:
+- EduLearn: Generates interactive courses from any topic or PDF on the fly.
+- EduMath: Step-by-step visual guidance without just giving answers.
+- RPG Simulators: Learning by doing (Wall Street, Apollo 13).
+- Identity Moat (Memory Nebula): High switching costs because EduMe remembers the student's entire childhood.
+- ReFlex: Mental health protection and stress reduction.
+- EduAir LMS: Teacher is the "Captain", AI is "Co-pilot". Anti-cheat included.
   `;
 
-  // Dynamiczne łączenie Bazy Wiedzy z tym, CO WIDZI UŻYTKOWNIK
+  // 🧠 [NOWOŚĆ: WKLEJAMY TO CO WIDZI UŻYTKOWNIK BEZPOŚREDNIO DO MÓZGU AI]
   const dynamicSystemPrompt = `
 ${EDUNITY_CORE_KNOWLEDGE}
 
-INFORMACJA O TYM CO WIDZI UŻYTKOWNIK NA EKRANIE:
-${pageContext || "Użytkownik jest na stronie głównej."}
+WHERE IS THE USER NOW:
+${pageContext || "The user is browsing the website."}
 
-Użytkownik to prawdopodobnie inwestor, rodzic lub szkoła. Odpowiadaj bezpośrednio na jego wiadomość z entuzjazmem.
+👀 LIVE SCREEN DATA (Exact text the user is reading on their screen right now):
+"""
+${screenContent || "No specific screen text available."}
+"""
+
+INSTRUCTION FOR LIVE DATA:
+Use the "LIVE SCREEN DATA" to perfectly answer questions about what the user is looking at. If they ask "What are those 3 reasons?", read the 3 reasons from the screen data. If they ask about a quote, use the text provided.
   `;
 
-  // Konstrukcja wiadomości dla OpenAI
   const messages = [
    { role: "system", content: dynamicSystemPrompt },
    ...(history || []),
@@ -62,10 +63,10 @@ Użytkownik to prawdopodobnie inwestor, rodzic lub szkoła. Odpowiadaj bezpośre
     'Authorization': `Bearer ${process.env.OPENAI_API_KEY}`
    },
    body: JSON.stringify({
-    model: 'gpt-4o-mini', // Szybki i tani model
+    model: 'gpt-4o-mini', 
     messages: messages,
-    max_tokens: 250,      // Krótkie, dynamiczne odpowiedzi
-    temperature: 0.7      // Optymalna kreatywność
+    max_tokens: 250,      
+    temperature: 0.5 // Zmniejszyłem temperaturę, żeby AI bardziej trzymało się faktów z ekranu
    })
   });
 
@@ -78,6 +79,6 @@ Użytkownik to prawdopodobnie inwestor, rodzic lub szkoła. Odpowiadaj bezpośre
   return res.status(200).json({ reply: data.choices[0].message.content });
 
  } catch (error) {
-  return res.status(500).json({ error: 'Wewnętrzny błąd serwera' });
+  return res.status(500).json({ error: 'Internal Server Error' });
  }
 }
